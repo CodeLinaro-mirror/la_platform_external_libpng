@@ -137,3 +137,68 @@ cc_test {
         "libz",
     ],
 }
+
+// Fuzzers
+// =====================================================
+
+// contrib/oss-fuzz/libpng_read_fuzzer.cc is not built: it includes nalloc.h, which replaces
+// malloc() and friends with glibc internal symbols that Bionic and the host sysroot lack
+// (b/555106798).
+cc_defaults {
+    name: "libpng_fuzzer_defaults",
+    host_supported: true,
+    static_libs: [
+        "libpng",
+        "libz",
+    ],
+    dictionary: "contrib/oss-fuzz/png.dict",
+    corpus: [
+        "*.png",
+        "contrib/pngsuite/*.png",
+        "contrib/pngsuite/interlaced/*.png",
+        "contrib/testpngs/*.png",
+        "contrib/testpngs/badpal/*.png",
+        "contrib/testpngs/crashers/*.png",
+        "contrib/testpngs/png-3/*.png",
+    ],
+    fuzz_config: {
+        cc: [
+            "skia-android-triage@google.com",
+        ],
+        componentid: 1346,
+        target_modules: ["libpng"],
+        vector: "remote",
+        service_privilege: "privileged",
+        users: "multi_user",
+        fuzzed_code_usage: "shipped",
+    },
+}
+
+cc_fuzz {
+    name: "libpng_colormap_fuzzer",
+    defaults: ["libpng_fuzzer_defaults"],
+    srcs: ["contrib/oss-fuzz/libpng_colormap_fuzzer.cc"],
+    fuzz_config: {
+        description: "Upstream OSS-Fuzz target: decodes PNG images with the simplified " +
+            "API (png_image_*) into gray, RGB(A) and color-mapped formats.",
+    },
+}
+
+cc_fuzz {
+    name: "libpng_readapi_fuzzer",
+    defaults: ["libpng_fuzzer_defaults"],
+    srcs: ["contrib/oss-fuzz/libpng_readapi_fuzzer.cc"],
+    fuzz_config: {
+        description: "Upstream OSS-Fuzz target: decodes PNG images with png_read_png().",
+    },
+}
+
+cc_fuzz {
+    name: "libpng_transformations_fuzzer",
+    defaults: ["libpng_fuzzer_defaults"],
+    srcs: ["contrib/oss-fuzz/libpng_transformations_fuzzer.cc"],
+    fuzz_config: {
+        description: "Upstream OSS-Fuzz target: decodes PNG images row by row with " +
+            "quantization, alpha and bit depth transformations.",
+    },
+}
